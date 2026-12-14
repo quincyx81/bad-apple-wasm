@@ -1,14 +1,9 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+use wasm_bindgen::prelude::*;
+use web_sys::window;
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
+#[wasm_bindgen(start)]
+pub fn run() {
+    let win = window().expect("no window");
+    let doc = win.document().expect("no document");
+    web_sys::console::log_1(&doc.title().into());
 }
