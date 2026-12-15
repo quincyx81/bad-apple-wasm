@@ -1,29 +1,77 @@
-use wasm_bindgen::prelude::*;
-use web_sys::window;
+use wasm_bindgen::{JsCast, JsValue, prelude::*};
+use web_sys::{window, HtmlCanvasElement, CanvasRenderingContext2d};
+
+
+const COLS: u32 = 53;
+const ROWS: u32 = 40; // 53 x 40 (4:3)
+const CELL_SIDE: f64 = 10.0; // px
+const GAP: f64 = 3.0; // px
+const CORN_RADIUS: f64 = 2.0; // px
 
 #[wasm_bindgen(start)]
 pub fn run() {
     let win = window().expect("no window");
     let doc = win.document().expect("no document");
-    web_sys::console::log_1(&doc.title().into());
 
-    let tbody = doc
-        .query_selector("tbody")
-        .expect("query selector failed")
-        .expect("tbody not found");
+    let canvas_element = doc.get_element_by_id("bad-apple")
+        .expect("canvas #bad-apple not found");
+    
+    let canvas: HtmlCanvasElement = canvas_element.
+        dyn_into()
+        .expect("element is not a canvas");
 
-    // tbody.set_inner_html("");
-    // let td = doc.create_element("td").expect("create td failed");
-    // td.set_attribute("colspan", "53").expect("set colspan failed"); // match header columns later
-
-    // let canvas = doc.create_element("canvas").expect("create canvas failed");
-    // canvas.set_id("bad-apple");
-
-    // td.append_child(&canvas).expect("append canvas to td failed");
-
-    // let tr = doc.create_element("tr").expect("create tr failed");
-    // tr.append_child(&td).expect("append td to tr failed");
-
-    // tbody.append_child(&tr).expect("append tr to tbody failed");
-    // tbody.append_child(&tr).expect("append tr to tbody failed");
+    let context = canvas
+        .get_context("2d")
+        .expect("get context failed")
+        .expect("2d context is not available")
+        .dyn_into::<CanvasRenderingContext2d>()
+        .expect("context is not CanvasRenderingContext2d");
+    
+    context.set_fill_style(&JsValue::from_str("#151b23"));
+    
+    for row in 0..ROWS {
+        for col in 0..COLS {
+            let x = col as f64 * (CELL_SIDE + GAP);
+            let y = row as f64 * (CELL_SIDE + GAP);
+            
+            rounded_rect(&context, x, y);
+            context.fill();
+        }
+    }
 }
+
+fn rounded_rect(ctx: &CanvasRenderingContext2d, x: f64, y: f64) {
+
+    // lil bit simplification to not write tons of unreadable code 
+    let w = CELL_SIDE;
+    let h = CELL_SIDE;
+    let r = CORN_RADIUS;
+
+    ctx.begin_path();
+
+    // Start at top-left after the rounded corner
+    ctx.move_to(x + r, y);
+
+    // Top edge to top-right corner
+    ctx.line_to(x + w - r, y);
+    // Top-right rounded corner: arc from top edge to right edge
+    ctx.arc_to(x + w, y, x + w, y + r, r).unwrap();
+
+    // Right edge down to bottom-right corner
+    ctx.line_to(x + w, y + h - r);
+    // Bottom-right rounded corner
+    ctx.arc_to(x + w, y + h, x + w - r, y + h, r).unwrap();
+
+    // Bottom edge left to bottom-left corner
+    ctx.line_to(x + r, y + h);
+    // Bottom-left rounded corner
+    ctx.arc_to(x, y + h, x, y + h - r, r).unwrap();
+
+    // Left edge up to top-left corner
+    ctx.line_to(x, y + r);
+    // Top-left rounded corner
+    ctx.arc_to(x, y, x + r, y, r).unwrap();
+
+    ctx.close_path();
+}
+
