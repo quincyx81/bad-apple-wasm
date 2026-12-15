@@ -11,6 +11,15 @@ fn main() {
         exit(1);
     }
     
+    let browser_open = Command::new("xdg-open")
+        .args(["http://localhost:8000"])
+        .status()
+        .expect("failed to open http://localhost:8000 in browser");
+
+    if !browser_open.success() {
+        println!("failed to load page with xdg-open, try opening browser manually on http://localhost:8000");
+    }
+    
     let server = Command::new("python")
         .args(["-m", "http.server", "8000"])
         .status()
@@ -20,14 +29,4 @@ fn main() {
         eprintln!("running python server failed");
         exit(1);
     }
-    
-    let browser_open = Command::new("xdg-open")
-        .args(["http://localhost:8000"])
-        .status()
-        .expect("failed to open http://localhost:8000 in browser");
-
-    if !browser_open.success() {
-        println!("failed to load page with xdg-open, try opening browser manually on http://localhost:8000");
-    }
-
 }
