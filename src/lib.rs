@@ -1,7 +1,6 @@
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
-use web_sys::{window, Window, HtmlCanvasElement, CanvasRenderingContext2d};
-use std::cell::RefCell;
+use web_sys::{window, Window, HtmlCanvasElement, CanvasRenderingContext2d, HtmlAudioElement};
 use std::rc::Rc;
 
 const FPS: u32 = 30;
@@ -17,6 +16,13 @@ pub async fn run() {
     let doc = win.document().expect("no document");
     let bytes = get_badapple_bytes(&win).await;
     
+    let audio: HtmlAudioElement = doc
+        .get_element_by_id("bad-apple-audio")
+        .expect("audio element not found")
+        .dyn_into()
+        .expect("element is not an audio element");
+
+    audio.set_volume(0.15);
 
     let canvas_element = doc.get_element_by_id("bad-apple")
         .expect("canvas #bad-apple not found");
@@ -40,35 +46,46 @@ pub async fn run() {
 
 
     let total_frames = bytes.len() / (COLS * ROWS) as usize;
-    draw_frame(&context, &bytes, 300, grid_width, grid_height);
     
     // ATTENTION!!! NOT FOR LARPING EYES 
+    // Share bytes with the interval closure
     let bytes_rc = Rc::new(bytes);
-    let frame_idx = Rc::new(RefCell::new(0usize));
     let ctx_clone = context.clone();
-
-    let ctx_for_callback = ctx_clone;
-    let bytes_for_callback = bytes_rc.clone();
-    let frame_idx_for_callback = frame_idx.clone();
+    let audio_for_interval = audio.clone();
 
     let callback = Closure::wrap(Box::new(move || {
-        let idx = *frame_idx_for_callback.borrow();
-        draw_frame(
-            &ctx_for_callback,
-            &bytes_for_callback[..],
-            idx,
-            grid_width,
-            grid_height
-        );
-        *frame_idx_for_callback.borrow_mut() = (idx + 1) % total_frames;
+        let current_time = audio_for_interval.current_time();
+        let frame_index = (current_time * FPS as f64) as usize;
+
+        // Loop when audio reaches the end
+        if frame_index >= total_frames {
+            audio_for_interval.set_current_time(0.0);
+            draw_frame(&ctx_clone, &bytes_rc[..], 0, grid_width, grid_height);
+        } else {
+            draw_frame(&ctx_clone, &bytes_rc[..], frame_index, grid_width, grid_height);
+        }
     }) as Box<dyn FnMut()>);
 
     win.set_interval_with_callback_and_timeout_and_arguments_0(
         callback.as_ref().unchecked_ref(),
-        (1000 / FPS) as i32
-    ).expect("failed to set interval");
+        (1000 / FPS) as i32,
+    )
+    .expect("failed to set interval");
 
     callback.forget();
+    
+    // add listener to start audio
+    let audio_clone = audio.clone();
+    let start_audio_closure = Closure::wrap(Box::new(move || {
+        // Click anywhere: start audio (ignore any previous errors)
+        let _ = audio_clone.play();
+    }) as Box<dyn FnMut()>);
+
+    doc.add_event_listener_with_callback("click", start_audio_closure.as_ref().unchecked_ref())
+        .expect("failed to add click listener");
+
+    start_audio_closure.forget();
+
 }
 
 fn draw_frame(ctx: &CanvasRenderingContext2d, bytes: &[u8], frame_index: usize, w: f64, h: f64) {
