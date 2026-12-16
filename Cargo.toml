@@ -5,7 +5,9 @@ edition = "2024"
 
 [dependencies]
 wasm-bindgen = "0.2.130"
-web-sys = { version = "0.3.107", features = ["CanvasRenderingContext2d", "HtmlCanvasElement", "Window", "Document", "Element", "console"] }
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3.107", features = ["Response", "Request", "CanvasRenderingContext2d", "HtmlCanvasElement", "Window", "Document", "Element", "console"] }
 
 [lib]
 crate-type = ["cdylib", "rlib"]
