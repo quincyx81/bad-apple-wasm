@@ -1,7 +1,6 @@
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen::{JsCast, JsValue, prelude::*};
 use web_sys::{window, Window, HtmlCanvasElement, CanvasRenderingContext2d, HtmlAudioElement};
-use std::rc::Rc;
 
 const FPS: u32 = 30;
 const COLS: u32 = 53;
@@ -22,7 +21,7 @@ pub async fn run() {
         .dyn_into()
         .expect("element is not an audio element");
 
-    audio.set_volume(0.15);
+    audio.set_volume(0.1);
 
     let canvas_element = doc.get_element_by_id("bad-apple")
         .expect("canvas #bad-apple not found");
@@ -32,8 +31,8 @@ pub async fn run() {
         .expect("element is not a canvas");
 
     let grid_width = COLS as f64 * CELL_SIDE + (COLS - 1) as f64 * GAP;
-    let grid_height = ROWS as f64 * CELL_SIDE + (COLS - 1) as f64 * GAP;
-    
+    let grid_height = ROWS as f64 * CELL_SIDE + (ROWS - 1) as f64 * GAP;    
+
     canvas.set_width(grid_width as u32 );
     canvas.set_height(grid_height as u32);
 
@@ -49,8 +48,6 @@ pub async fn run() {
     
     // ATTENTION!!! NOT FOR LARPING EYES 
     // Share bytes with the interval closure
-    let bytes_rc = Rc::new(bytes);
-    let ctx_clone = context.clone();
     let audio_for_interval = audio.clone();
 
     let callback = Closure::wrap(Box::new(move || {
@@ -60,9 +57,9 @@ pub async fn run() {
         // Loop when audio reaches the end
         if frame_index >= total_frames {
             audio_for_interval.set_current_time(0.0);
-            draw_frame(&ctx_clone, &bytes_rc[..], 0, grid_width, grid_height);
+            draw_frame(&context, &bytes[..], 0, grid_width, grid_height);
         } else {
-            draw_frame(&ctx_clone, &bytes_rc[..], frame_index, grid_width, grid_height);
+            draw_frame(&context, &bytes[..], frame_index, grid_width, grid_height);
         }
     }) as Box<dyn FnMut()>);
 
@@ -99,7 +96,9 @@ fn draw_frame(ctx: &CanvasRenderingContext2d, bytes: &[u8], frame_index: usize, 
     // colors: value -> color
     let groups = [
         (0u8, "#151b23"),
+        (64u8, "#033a16"),
         (128u8, "#196c2e"),
+        (192u8, "#2ea043"),
         (255u8, "#56d364"),
     ];
 

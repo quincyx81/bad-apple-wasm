@@ -38,9 +38,10 @@ fn prepare_quantized_frames() {
     }
 
     println!("running ffmpeg quantization...");
-
+    const LEVELS: [u8; 5] = [0, 64, 128, 192, 255];
+    let lutyuv_string = build_lutyuv_expr(&LEVELS);
     let filter = format!(
-        "scale={WIDTH}:{HEIGHT},fps={FPS},format=gray,lutyuv=y='if(gt(val,170),255,if(gt(val,85),128,0))'"
+        "scale={WIDTH}:{HEIGHT},fps={FPS},format=gray,{lutyuv_string}"
     );
 
     let ffmpeg = Command::new("ffmpeg")
@@ -60,6 +61,20 @@ fn prepare_quantized_frames() {
     }
 
     println!("quantized frames saved: {BIN_PATH}");
+}
+
+fn build_lutyuv_expr(levels: &[u8]) -> String {
+    let mut expr = String::new();
+
+    for i in (1..levels.len()).rev() {
+        let threshold = (levels[i - 1] as u32 + levels[i] as u32) / 2;
+        expr.push_str(&format!("if(gt(val,{}),{},", threshold, levels[i]));
+    }
+
+    expr.push_str(&format!("{}", levels[0]));
+    expr.push_str(&")".repeat(levels.len() - 1));
+
+    format!("lutyuv=y='{}'", expr)
 }
 
 fn build_wasm_and_serve() {
