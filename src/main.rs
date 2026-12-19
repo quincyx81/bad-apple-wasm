@@ -1,7 +1,5 @@
 use std::path::Path;
 use std::process::{Command, exit};
-use std::thread::sleep;
-use std::time::Duration;
 
 const WIDTH: u32 = 53;
 const HEIGHT: u32 = 40;

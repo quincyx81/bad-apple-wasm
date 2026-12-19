@@ -1,5 +1,5 @@
 use wasm_bindgen_futures::JsFuture;
-use wasm_bindgen::{JsCast, JsValue, prelude::*};
+use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{window, Window, HtmlCanvasElement, CanvasRenderingContext2d, HtmlAudioElement};
 
 const FPS: u32 = 30;
@@ -90,7 +90,7 @@ fn draw_frame(ctx: &CanvasRenderingContext2d, bytes: &[u8], frame_index: usize, 
     let frame = &bytes[frame_index * frame_size .. (frame_index + 1) * frame_size];
 
     ctx.clear_rect(0.0, 0.0, w, h);
-    ctx.set_fill_style(&JsValue::from_str("#0d1117"));
+    ctx.set_fill_style_str("#0d1117");
     ctx.fill_rect(0.0, 0.0, w, h);
 
     // colors: value -> color
@@ -116,7 +116,7 @@ fn draw_frame(ctx: &CanvasRenderingContext2d, bytes: &[u8], frame_index: usize, 
             }
         }
 
-        ctx.set_fill_style(&JsValue::from_str(color));
+        ctx.set_fill_style_str(color);
         ctx.fill();
     }
 }
