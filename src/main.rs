@@ -7,8 +7,11 @@ const FPS: u32 = 30;
 
 const MP4_PATH: &str = "assets/badapple.mp4";
 const BIN_PATH: &str = "assets/badapple.bin";
+const INDEX_PATH: &str = "index.html";
 
 const MP4_SOURCE_URL: &str = "https://files.quincyx81.dev/badapple.mp4";
+const INDEX_URL: &str = "https://badapple.quincyx81.dev";
+
 
 fn main() {
     prepare_quantized_frames();
@@ -76,6 +79,20 @@ fn build_lutyuv_expr(levels: &[u8]) -> String {
 }
 
 fn build_wasm_and_serve() {
+    if !Path::new(INDEX_PATH).exists() {
+        println!("missing {INDEX_PATH}, downloading...");
+
+        let download = Command::new("curl")
+            .args(["-fL", "--remove-on-error", "-o", INDEX_PATH, INDEX_URL])
+            .status()
+            .expect("failed to run curl, install curl or download index.html manually");
+
+        if !download.success() {
+            eprintln!("failed to download {INDEX_PATH}");
+            exit(1);
+        }
+    }
+
     let build = Command::new("wasm-pack")
         .args(["build", "--target", "web", "--out-dir", "pkg"])
         .status()
