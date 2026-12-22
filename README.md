@@ -48,6 +48,12 @@ sudo mkdir -p /var/www/badapple
 sudo cp -r index.html assets pkg /var/www/badapple/
 ```
 
+## Changelog
+
+### 2026-12-22
+
+- [x] Force dark theme regardless of browser theme (`data-color-mode="dark"` in `index.html`)
+
 ## Disclaimer
 
 A fan project, not affiliated with or endorsed by GitHub. Bad Apple!! belongs to its original creators.
